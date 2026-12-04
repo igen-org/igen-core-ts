@@ -8,7 +8,21 @@ Root exports:
 export {
     HlaAllele,
     HlaHaplotype,
+    truncateHlaSpecificity,
+    getHlaExpression,
+    toHlaDisplayLocus,
+    formatHlaAlleleName,
+    isHlaHomozygous,
+    isHlaUntypedMarker,
+    isTypedHlaSpecificity,
+    HLA_HOMOZYGOUS_MARKER,
+    HLA_UNTYPED_MARKERS,
     HlaLocus,
+    HlaDisplayLocus,
+    HlaExpression,
+    HLA_EXPRESSION_BY_SUFFIX,
+    HLA_REPORT_LOCI,
+    isHlaReportLocus,
     HlaLocusChain,
     HlaLocusClass,
     HlaLocusEnum,
@@ -25,7 +39,9 @@ export type {
     HlaAlleleLike,
     HlaHaplotypeConstructor,
     HlaHaplotypeLike,
+    HlaReportLocus,
     LocusInput,
+    TruncateHlaSpecificityOptions,
     LogLevel,
     LoggerAdapter,
     LoggerAdapterFactory,
@@ -203,6 +219,7 @@ DRB345 behavior:
 - `chainType`
 - `fromValue(value: string): Result<HlaLocus, Error>`
 - `toString(): string`
+- `displayLocus: HlaDisplayLocus` (DRB3/4/5/345 → `DRB345`, DQA1/DQB1 → `DQ`, DPA1/DPB1 → `DP`, others keep their name)
 - `isDrb345`
 - `isAlpha`
 - `isBeta`
@@ -242,6 +259,28 @@ Other enum objects:
 
 - `HlaLocusClass = { I: 'I', II: 'II' }`
 - `HlaLocusChain = { ALPHA: 'ALPHA', BETA: 'BETA' }`
+- `HlaDisplayLocus = { A, B, C, DRB1, DRB345, DQ, DP }`: report/DSA grouping. Unlike `HlaLocusGroup.DR`, DRB1 stays separate from DRB345.
+- `HlaExpression = { NULL, LOW, SECRETED, CYTOPLASM, ABERRANT, QUESTIONABLE }` and `HLA_EXPRESSION_BY_SUFFIX = { N, L, S, C, A, Q }` (suffix letter → `HlaExpression`).
+- `HLA_REPORT_LOCI = ['A', 'B', 'C', 'DRB1', 'DRB345', 'DQA1', 'DQB1', 'DPA1', 'DPB1'] as const`, `type HlaReportLocus`, `isHlaReportLocus(value: string): value is HlaReportLocus`. Same list and order as `typing.loci` in the laudos API contract.
+
+## Report Helpers
+
+Pure functions for the loose allele strings found in report data ("indicadores"): specificities with
+or without a `LOCUS*` prefix, expression suffixes (`02:01:01:02L`), MAC codes (`02:AB`), sentinels
+(`NEGATIVO`, `AUSENTE`, `-`, `NS`, `NT`, `?`) and blanks. None of them throws.
+
+- `truncateHlaSpecificity(value: string | null | undefined, fieldCount?: number | null, options?: { truncateSuffixed?: boolean }): string`
+  - Keeps the first `fieldCount` fields: `('02:01:01:02', 2)` → `'02:01'`, `('A*02:01:01', 2)` → `'A*02:01'`.
+  - Blank/`null`/`undefined` → `''`. `fieldCount` missing or `< 1` → trimmed value unchanged.
+  - MAC codes and sentinels are returned unchanged (`'02:AB'`, `'NEGATIVO'`, `'-'`, `'NS'`).
+  - Suffixed alleles are kept whole by default (`'02:01:01:02L'`); with `truncateSuffixed: true` → `'02:01L'`.
+  - It does not drop `NS`/`NT`; use `isHlaUntypedMarker(v) ? '' : truncateHlaSpecificity(v, n)` for that.
+- `getHlaExpression(value): HlaExpression | null`: `'01:01:01N'` → `NULL`, `'02:01:01:02L'` → `LOW`, also S/C/A/Q. `null` without a suffix, for MAC codes (`'02:AN'` is not null-expressed) and sentinels. Prefer it over `endsWith('N')`. `HlaAllele` also has an `expression` getter.
+- `toHlaDisplayLocus(value: HlaLocus | string | null | undefined): HlaDisplayLocus | null`: accepts an `HlaLocus`, a locus name (`'DRB4'`, `'B4'`, case-insensitive) or an allele (`'DQA1*01:01'`). Unknown/blank → `null`.
+- `formatHlaAlleleName(locus: HlaLocus | string, specificity, drb345Locus?): string`: `('A', '02:01')` → `'A*02:01'`. For the DRB345 slot pass the real gene from `drb345Loci`: `('DRB345', '01:01', 'DRB4')` → `'DRB4*01:01'`; without a usable DRB3/4/5 it falls back to `'DRB345*01:01'`. Blank → `''`; sentinels are returned without a locus; a value that already has `*` is returned as-is.
+- `isTypedHlaSpecificity(value): boolean`: not blank and not a sentinel.
+- `isHlaUntypedMarker(value): boolean`: `NS`/`NT` (`HLA_UNTYPED_MARKERS`).
+- `isHlaHomozygous(first, second): boolean`: true when both positions hold the same typed allele (trimmed, case-insensitive), or the second holds the legacy `HLA_HOMOZYGOUS_MARKER` (`'-'`) after a typed first. **A single allele is not homozygous**: the second position was just not typed.
 
 ## ApiError
 

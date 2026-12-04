@@ -1,5 +1,10 @@
 import { type Result } from '@igen/shared';
+import { type HlaExpression } from '../enum/hla-expression.js';
 import { HlaLocus } from '../enum/hla-locus.js';
+/** @internal True for NEGATIVO/NEGATIVE/NEG/AUSENTE/MISSING/AUS (case-insensitive). */
+export declare const isNegativeOrMissingSpecificity: (specificity: string) => boolean;
+/** @internal Parses a locus token, accepting the B3/B4/B5 aliases. */
+export declare const parseLocus: (locus: string) => Result<HlaLocus, Error>;
 export interface HlaAlleleLike {
     readonly locus: HlaLocus;
     readonly specificity: string;
@@ -19,6 +24,7 @@ export interface HlaAlleleLike {
     readonly isNull: boolean;
     readonly isLow: boolean;
     readonly isQuestionable: boolean;
+    readonly expression: HlaExpression | null;
     readonly isLowResolution: boolean;
     readonly isMidResolution: boolean;
     readonly isHighResolution: boolean;
@@ -68,6 +74,8 @@ export declare class HlaAllele implements HlaAlleleLike {
     get isNull(): boolean;
     get isLow(): boolean;
     get isQuestionable(): boolean;
+    /** Expression status from the IMGT suffix (N, L, S, C, A, Q); `null` when there is no suffix. */
+    get expression(): HlaExpression | null;
     get isLowResolution(): boolean;
     get isMidResolution(): boolean;
     get isHighResolution(): boolean;

@@ -1,4 +1,5 @@
 import { err, ok, type MaybeArray, type Result, type ValueOf } from '@igen/shared';
+import { HlaDisplayLocus } from './hla-display-locus.js';
 import { HlaLocusChain } from './hla-locus-chain.js';
 import { HlaLocusGroup } from './hla-locus-group.js';
 
@@ -71,6 +72,30 @@ export class HlaLocus {
 
     public toString(): string {
         return this.value;
+    }
+
+    /** Display/DSA grouping: DRB3/4/5 → DRB345, DQA1/DQB1 → DQ, DPA1/DPB1 → DP. */
+    get displayLocus(): HlaDisplayLocus {
+        if (this.isDrb345) {
+            return HlaDisplayLocus.DRB345;
+        }
+
+        switch (this.value) {
+            case HlaLocusEnum.DQA1:
+            case HlaLocusEnum.DQB1:
+                return HlaDisplayLocus.DQ;
+            case HlaLocusEnum.DPA1:
+            case HlaLocusEnum.DPB1:
+                return HlaDisplayLocus.DP;
+            case HlaLocusEnum.A:
+                return HlaDisplayLocus.A;
+            case HlaLocusEnum.B:
+                return HlaDisplayLocus.B;
+            case HlaLocusEnum.C:
+                return HlaDisplayLocus.C;
+            default:
+                return HlaDisplayLocus.DRB1;
+        }
     }
 
     get isDrb345(): boolean {

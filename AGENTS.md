@@ -4,7 +4,7 @@
 This package is a TypeScript core library published as `@igen/core`.
 
 - Source code lives in `src/`:
-- `src/domain/`: HLA domain models (`HlaAllele`, `HlaHaplotype`)
+- `src/domain/`: HLA domain models (`HlaAllele`, `HlaHaplotype`) and report helpers (`hla-report.ts`)
 - `src/enum/`: locus, chain, class, and group enums
 - `src/error/`: error types (`ApiError`)
 - `src/service/`: shared services (`LoggerService`)

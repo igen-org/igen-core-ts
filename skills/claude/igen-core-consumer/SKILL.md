@@ -4,6 +4,8 @@ description: >-
   Integrate @igen/core (shared IGEN TypeScript HLA primitives) into another project: installing it,
   parsing and validating HLA alleles (HlaAllele), building and editing haplotypes (HlaHaplotype),
   HLA locus/group/class/chain enums, DRB3/4/5 (DRB345) handling, resolution and display helpers,
+  report helpers (truncating loose allele strings, expression suffixes, DQ/DP/DRB345 display loci,
+  report loci order, locus-prefixed names, homozygosity),
   ApiError, LoggerService, and Singleton. Use when writing or reviewing consumer code that touches
   HLA allele strings or these exports. Do not use for changing the @igen/core library source itself.
 ---
@@ -106,6 +108,17 @@ logger.info('loaded', count);
 throw new ApiError('Upstream failed', 502, originalError);
 ```
 
+Report data (loose "indicador" strings, see `references/api.md` → Report Helpers):
+
+```ts
+truncateHlaSpecificity('02:01:01', 2);                 // '02:01' (MAC codes, NEGATIVO, '-' unchanged)
+getHlaExpression('02:01:01:02L');                      // HlaExpression.LOW
+toHlaDisplayLocus('DQA1*01:01');                       // 'DQ'
+formatHlaAlleleName('DRB345', '01:01', 'DRB4');        // 'DRB4*01:01'
+isHlaHomozygous('02:01', '');                          // false: one allele is not homozygous
+for (const locus of HLA_REPORT_LOCI) { /* A, B, C, DRB1, DRB345, DQA1, DQB1, DPA1, DPB1 */ }
+```
+
 ## Domain behavior to keep in mind
 
 - **Accepted input:** `A*01`, `A*01:01`, `A*01:01:01:01`, MAC codes (`A*01:AB`), expression suffixes
@@ -135,6 +148,8 @@ throw new ApiError('Upstream failed', 502, originalError);
 - **LoggerService** caches one instance per `name`. A second `new LoggerService({ name: 'x', level: 'debug' })`
   returns the first instance with its original level and adapter. Inject `adapterFactory` to route
   logs to pino/winston/Nest or to capture them in tests.
+- **Homozygosity:** two equal typed alleles (or `'-'` in the second position of legacy data). One
+  allele alone means the second position was not typed; never report it as homozygous.
 - **Singleton:** extend it (with a `protected`/`public` constructor) to get one instance per concrete
   subclass.
 
@@ -146,6 +161,7 @@ throw new ApiError('Upstream failed', 502, originalError);
 - DRB3/4/5 lookups that must be gene-specific pass `exact = true`.
 - Haplotype mutations keep the returned instance.
 - Negative/missing sentinels are handled explicitly.
+- No local `split(':').slice(...)`, `endsWith('N')`, DQ/DP/DRB345 locus maps or report loci arrays: use the report helpers.
 
 For the full list of signatures, exported types and enum values, read
 [references/api.md](references/api.md).

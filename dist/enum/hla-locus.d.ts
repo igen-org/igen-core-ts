@@ -1,4 +1,5 @@
 import { type Result, type ValueOf } from '@igen/shared';
+import { HlaDisplayLocus } from './hla-display-locus.js';
 import { HlaLocusChain } from './hla-locus-chain.js';
 import { HlaLocusGroup } from './hla-locus-group.js';
 export declare const HlaLocusEnum: {
@@ -37,6 +38,8 @@ export declare class HlaLocus {
     private constructor();
     static fromValue(value: string): Result<HlaLocus, Error>;
     toString(): string;
+    /** Display/DSA grouping: DRB3/4/5 → DRB345, DQA1/DQB1 → DQ, DPA1/DPB1 → DP. */
+    get displayLocus(): HlaDisplayLocus;
     get isDrb345(): boolean;
     get isAlpha(): boolean;
     get isBeta(): boolean;
