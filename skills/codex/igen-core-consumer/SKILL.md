@@ -1,6 +1,6 @@
 ---
 name: igen-core-consumer
-description: Use this skill when integrating the @igen/core TypeScript package into another project, including installing it, parsing and validating HLA alleles, building HLA haplotypes, using HLA locus enums, ApiError, LoggerService, or Singleton without inspecting the core source repository.
+description: Use this skill when integrating the @igen/core TypeScript package into another project, including installing it, parsing and validating HLA alleles, building HLA haplotypes, using HLA locus enums, report helpers for loose allele strings (truncation, expression suffixes, DQ/DP/DRB345 display loci, report loci order, locus-prefixed names, homozygosity), ApiError, LoggerService, or Singleton without inspecting the core source repository.
 ---
 
 # @igen/core Consumer
@@ -103,6 +103,8 @@ throw new ApiError('Failed to load records', 502, error);
 - `HlaHaplotype` is immutable: `set`, `swap`, `swapAll`, `clone`, and `concat` return new haplotype instances or the original instance for a no-op.
 - `HlaHaplotype` stores `DRB3`, `DRB4`, `DRB5`, and `DRB345` under the DRB345 key. Use `get(locus, true)` when exact DRB3/4/5 matching matters.
 - `LoggerService` reuses one service instance per logger name.
+- Report helpers (`truncateHlaSpecificity`, `getHlaExpression`, `toHlaDisplayLocus`, `formatHlaAlleleName`, `isHlaHomozygous`, `HLA_REPORT_LOCI`) take loose report strings and never throw. Use them instead of `split(':').slice(...)`, `endsWith('N')`, or local DQ/DP/DRB345 maps.
+- Homozygosity means two equal typed alleles (or `'-'` in the second position of legacy data). A single allele means the second position was not typed, not homozygous.
 
 ## Detailed Reference
 

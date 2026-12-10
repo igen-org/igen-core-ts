@@ -1,4 +1,5 @@
 import { err, ok } from '@igen/shared';
+import { HLA_EXPRESSION_BY_SUFFIX } from '../enum/hla-expression.js';
 import { HlaLocus } from '../enum/hla-locus.js';
 const LOCUS_DISPLAY_MAP = new Map([
     [HlaLocus.DRB3, 'B3'],
@@ -29,7 +30,13 @@ const isValidSpecificity = (specificity, locus) => {
     }
     return SPECIFICITY_REGEX.test(specificity);
 };
-const parseLocus = (locus) => {
+/** @internal True for NEGATIVO/NEGATIVE/NEG/AUSENTE/MISSING/AUS (case-insensitive). */
+export const isNegativeOrMissingSpecificity = (specificity) => {
+    const normalized = specificity.trim().toUpperCase();
+    return NEGATIVE_SPECIFICITIES.has(normalized) || MISSING_SPECIFICITIES.has(normalized);
+};
+/** @internal Parses a locus token, accepting the B3/B4/B5 aliases. */
+export const parseLocus = (locus) => {
     const normalized = locus.toUpperCase();
     const parsedResult = HlaLocus.fromValue(normalized);
     if (parsedResult.ok) {
@@ -251,6 +258,10 @@ export class HlaAllele {
     }
     get isQuestionable() {
         return this.suffix === 'Q';
+    }
+    /** Expression status from the IMGT suffix (N, L, S, C, A, Q); `null` when there is no suffix. */
+    get expression() {
+        return this.suffix === null ? null : (HLA_EXPRESSION_BY_SUFFIX[this.suffix] ?? null);
     }
     get isLowResolution() {
         return this.fieldCount === 1;

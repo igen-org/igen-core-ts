@@ -1,4 +1,5 @@
 import { err, ok, type Result } from '@igen/shared';
+import { HLA_EXPRESSION_BY_SUFFIX, type HlaExpression } from '../enum/hla-expression.js';
 import { HlaLocus } from '../enum/hla-locus.js';
 
 const LOCUS_DISPLAY_MAP = new Map<HlaLocus, string>([
@@ -40,7 +41,14 @@ const isValidSpecificity = (specificity: string, locus: HlaLocus): boolean => {
     return SPECIFICITY_REGEX.test(specificity);
 };
 
-const parseLocus = (locus: string): Result<HlaLocus, Error> => {
+/** @internal True for NEGATIVO/NEGATIVE/NEG/AUSENTE/MISSING/AUS (case-insensitive). */
+export const isNegativeOrMissingSpecificity = (specificity: string): boolean => {
+    const normalized = specificity.trim().toUpperCase();
+    return NEGATIVE_SPECIFICITIES.has(normalized) || MISSING_SPECIFICITIES.has(normalized);
+};
+
+/** @internal Parses a locus token, accepting the B3/B4/B5 aliases. */
+export const parseLocus = (locus: string): Result<HlaLocus, Error> => {
     const normalized = locus.toUpperCase();
     const parsedResult = HlaLocus.fromValue(normalized);
     if (parsedResult.ok) {
@@ -93,6 +101,7 @@ export interface HlaAlleleLike {
     readonly isNull: boolean;
     readonly isLow: boolean;
     readonly isQuestionable: boolean;
+    readonly expression: HlaExpression | null;
     readonly isLowResolution: boolean;
     readonly isMidResolution: boolean;
     readonly isHighResolution: boolean;
@@ -121,7 +130,7 @@ export class HlaAllele implements HlaAlleleLike {
         fieldCount: number,
         macCode: string | null,
         displayFieldCount: number = 2,
-        suffix: string | null = null
+        suffix: string | null = null,
     ) {
         if (!isValidSpecificity(specificity, locus)) {
             throw new Error(`Invalid specificity: ${specificity}`);
@@ -231,14 +240,7 @@ export class HlaAllele implements HlaAlleleLike {
     }
 
     public clone(): HlaAllele {
-        return new HlaAllele(
-            this.locus,
-            this.specificity,
-            this.fieldCount,
-            this.macCode,
-            this.displayFieldCount,
-            this.suffix
-        );
+        return new HlaAllele(this.locus, this.specificity, this.fieldCount, this.macCode, this.displayFieldCount, this.suffix);
     }
 
     public toString(): string {
@@ -302,14 +304,7 @@ export class HlaAllele implements HlaAlleleLike {
             return this.clone();
         }
 
-        return new HlaAllele(
-            this.locus,
-            this.specificity.slice(0, -1),
-            this.fieldCount,
-            this.macCode,
-            this.displayFieldCount,
-            null
-        );
+        return new HlaAllele(this.locus, this.specificity.slice(0, -1), this.fieldCount, this.macCode, this.displayFieldCount, null);
     }
 
     public asResolution(nField: number, keepSuffix: boolean = true): Result<HlaAllele, Error> {
@@ -375,6 +370,11 @@ export class HlaAllele implements HlaAlleleLike {
 
     get isQuestionable(): boolean {
         return this.suffix === 'Q';
+    }
+
+    /** Expression status from the IMGT suffix (N, L, S, C, A, Q); `null` when there is no suffix. */
+    get expression(): HlaExpression | null {
+        return this.suffix === null ? null : (HLA_EXPRESSION_BY_SUFFIX[this.suffix] ?? null);
     }
 
     get isLowResolution(): boolean {
